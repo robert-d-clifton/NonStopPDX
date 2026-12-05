@@ -1,0 +1,15 @@
+{
+  "_help": "Call sign ranges that are cargo flights, not passenger service. The SWIM summary (sync/swim_summary.py) counts them apart and leaves them out of the route comparison. Nothing in the feed marks a flight as cargo, so each range is kept by hand with the reason.",
+  "cargo": {
+    "ASA": {
+      "ranges": ["2600-2699"],
+      "reason": "Alaska flies Boeing 737 freighters for Amazon. At PDX these call signs fly only to Amazon air hubs (CVG, SBD), which Alaska has no passenger service to.",
+      "added": "2026-12-05"
+    },
+    "SCX": {
+      "ranges": ["3000-4999"],
+      "reason": "Sun Country flies Boeing 737 freighters for Amazon. At PDX these call signs leave daily for AFW, LAS and PHX (and now and then BOI) and arrive from Amazon's CVG and SBD hubs. Sun Country's passenger flights use numbers under 1000, and its charters 6000 and up.",
+      "added": "2026-12-05"
+    }
+  }
+}

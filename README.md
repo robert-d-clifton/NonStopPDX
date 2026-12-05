@@ -34,6 +34,7 @@ The site listens on `WEB_BIND` from `.env` (127.0.0.1:8000 unless you change it)
 | `import_overrides` / `export_overrides` | `data/overrides.json` is the source of truth. Import loads it into the database; export writes admin site changes back so they can be committed. |
 | `import_stories` / `export_stories` | The same, for `stories/*.md`. |
 | `import_airlines` | Applies `data/airlines.json`: airline page addresses, codes, websites, and which regional brands (like United Express) belong to which airline. `sync_routes` runs it too. |
+| `summarize_swim` | Reads the SWIM collector's files in `data/swim` and reports, for each route, the days, Portland times and aircraft it actually flew, then compares that with the active routes. Cargo call signs in `data/swim_cargo.json` are left out. The full summary goes to `data/raw/swim/`. Also runs on the host as `python3 -m sync.swim_summary`, against `data/routes.json`. |
 
 Every sync run is recorded in the admin site under Sync runs, with its warnings.
 
