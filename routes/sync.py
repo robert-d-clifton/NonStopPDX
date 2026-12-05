@@ -16,7 +16,8 @@ from .models import Airline, Airport, Override, Route, SyncRun
 OVERRIDES_HELP = (
     "Hand edited fixes for data lag. action is add, remove or set. iata and reason are required. "
     "An add needs airline. A remove without airline drops every airline on that route. A set needs airline "
-    "and kind, and changes the kind of a route Wikipedia already lists. review_by flags the entry once that date passes."
+    "and a kind, a resumes date (like \"April 13, 2027\") or both, and changes a route Wikipedia already lists. "
+    "review_by flags the entry once that date passes."
 )
 
 
@@ -98,6 +99,7 @@ def import_overrides(path: Path) -> int:
             city=e.get("city", ""),
             airline=e.get("airline", ""),
             kind=e.get("kind", ""),
+            resumes=e.get("resumes", ""),
             reason=e["reason"],
             added=date.fromisoformat(e["added"]) if e.get("added") else None,
             review_by=date.fromisoformat(e["review_by"]) if e.get("review_by") else None,

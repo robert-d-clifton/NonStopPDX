@@ -5,7 +5,7 @@ from datetime import date, datetime, timezone
 from pathlib import Path
 
 from sync.swim_summary import (
-    Flight, apply_record, cargo_matcher, clock, compare, dedupe, describe_days, full_days,
+    Flight, apply_record, cargo_matcher, clock, compare, dedupe, describe_days, fleet_matcher, fleet_partners, full_days,
     load_flights, round_to_five, summarize, weekday_pattern,
 )
 
@@ -183,6 +183,43 @@ class CompareTests(unittest.TestCase):
         self.assertEqual([(r["iata"], r["starts"]) for r in c["starts_later"]],
                          [("HDN", "2027-02-11"), ("MEX", "2027-01-21")])
         self.assertEqual([r["iata"] for r in c["listed_not_seen"]], ["BNA"])
+
+    def test_route_swim_cannot_see_is_kept_apart(self):
+        summary = summarize([], IATA, OPERATORS, date(2026, 12, 1), date(2026, 12, 7))
+        listed = [{"iata": "BFI", "airline": "SeaPort Airlines", "kind": "year-round"},
+                  {"iata": "RDM", "airline": "SeaPort Airlines", "kind": "seasonal"},
+                  {"iata": "YVR", "airline": "Alaska Airlines", "kind": "year-round"}]
+        c = compare(summary, listed, {}, not_visible=[{"airline": "SeaPort Airlines", "iata": "BFI", "reason": "x"}])
+        self.assertEqual([(r["iata"], r["reason"]) for r in c["cant_verify"]], [("BFI", "x")])
+        self.assertEqual([r["iata"] for r in c["listed_not_seen"]], ["RDM", "YVR"])
+        c = compare(summary, listed, {}, not_visible=[{"airline": "SeaPort Airlines", "reason": "x"}])
+        self.assertEqual([r["iata"] for r in c["cant_verify"]], ["BFI", "RDM"])
+
+
+class FleetTests(unittest.TestCase):
+    def test_flights_count_for_the_airline_whose_aircraft_flies_them(self):
+        hawaiian = fleet_matcher([{"operator": "ASA", "airline": "Hawaiian Airlines", "aircraft": ["A332"]}])
+        flights = []
+        for d in range(1, 8):
+            a330 = flown(f"h{d}", "ASA813", d, arr="KSEA")
+            a330.aircraft["A332"] += 1
+            b737 = flown(f"a{d}", "ASA100", d, arr="KSEA")
+            b737.aircraft["B39M"] += 1
+            flights += [a330, b737]
+        s = summarize(flights, IATA, OPERATORS, date(2026, 12, 1), date(2026, 12, 7), fleet_airline=hawaiian)
+        self.assertEqual({(r["airline"], r["out"][0]["callsign"]) for r in s["routes"]},
+                         {("Alaska Airlines", "ASA100"), ("Hawaiian Airlines", "ASA813")})
+
+    def test_partner_flights_count_for_a_route_listed_under_the_other_airline(self):
+        flights = [flown(f"h{d}", "ASA927", d, arr="KDEN") for d in range(1, 8)]
+        for f in flights:
+            f.aircraft["A21N"] += 1
+        hawaiian = fleet_matcher([{"operator": "ASA", "airline": "Hawaiian Airlines", "aircraft": ["A21N"]}])
+        s = summarize(flights, IATA, OPERATORS, date(2026, 12, 1), date(2026, 12, 7), fleet_airline=hawaiian)
+        partners = fleet_partners([{"operator": "ASA", "airline": "Hawaiian Airlines"}], OPERATORS)
+        c = compare(s, [{"iata": "DEN", "airline": "Alaska Airlines", "kind": "year-round"}], {}, partners=partners)
+        self.assertEqual([(r["iata"], r["flown_by"]) for r in c["verified"]], [("DEN", "Hawaiian Airlines")])
+        self.assertEqual(c["flown_not_listed"] + c["occasional_not_listed"], [])
 
 
 if __name__ == "__main__":

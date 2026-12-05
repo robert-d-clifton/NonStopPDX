@@ -33,12 +33,12 @@ class RouteAdmin(admin.ModelAdmin):
 
 @admin.register(Override)
 class OverrideAdmin(admin.ModelAdmin):
-    list_display = ["action", "iata", "airline", "kind", "review_by", "reason"]
+    list_display = ["action", "iata", "airline", "kind", "resumes", "review_by", "reason"]
     list_filter = ["action"]
     search_fields = ["iata", "airline", "reason"]
     fieldsets = [
         (None, {
-            "fields": ["action", "iata", "city", "airline", "kind", "reason", "added", "review_by", "note"],
+            "fields": ["action", "iata", "city", "airline", "kind", "resumes", "reason", "added", "review_by", "note"],
             "description": "data/overrides.json is the source of truth. After changing overrides here, "
                            "run manage.py export_overrides and commit the file, or the next import will undo the change.",
         }),

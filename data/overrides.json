@@ -1,5 +1,5 @@
 {
-  "_help": "Hand edited fixes for data lag. action is add, remove or set. iata and reason are required. An add needs airline. A remove without airline drops every airline on that route. A set needs airline and kind, and changes the kind of a route Wikipedia already lists. review_by flags the entry once that date passes.",
+  "_help": "Hand edited fixes for data lag. action is add, remove or set. iata and reason are required. An add needs airline. A remove without airline drops every airline on that route. A set needs airline and a kind, a resumes date (like \"April 13, 2027\") or both, and changes a route Wikipedia already lists. review_by flags the entry once that date passes.",
   "overrides": [
     {
       "action": "add",
@@ -40,6 +40,26 @@
       "reason": "Missing from Wikipedia. FlyPDX lists it as seasonal, and BTS shows daily flights since May 2026.",
       "added": "2026-11-07",
       "review_by": "2027-06-01"
+    },
+    {
+      "action": "set",
+      "iata": "BNA",
+      "city": "Nashville",
+      "airline": "Alaska Airlines",
+      "resumes": "April 13, 2027",
+      "reason": "Alaska paused this route from November 1, 2026 to April 13, 2027 (AeroRoutes, Alaska NW26 removed routes, Sep 2, 2026). Wikipedia still lists it as year round with no date, and SWIM shows no flights since Nov 17.",
+      "added": "2026-12-05",
+      "review_by": "2027-04-20"
+    },
+    {
+      "action": "set",
+      "iata": "MCI",
+      "city": "Kansas City",
+      "airline": "Alaska Airlines",
+      "resumes": "April 13, 2027",
+      "reason": "Alaska paused this route from November 1, 2026 to April 13, 2027 (AeroRoutes, Alaska NW26 removed routes, Sep 2, 2026). Wikipedia still lists it as year round with no date, and SWIM shows no flights since Nov 17.",
+      "added": "2026-12-05",
+      "review_by": "2027-04-20"
     }
   ]
 }

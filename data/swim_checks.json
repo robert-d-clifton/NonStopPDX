@@ -1,0 +1,19 @@
+{
+  "_help": "Hand kept rules for the SWIM summary (sync/swim_summary.py). fleets: flights filed under one airline's call sign that another airline flies, told apart by aircraft type, so they count for the airline that flies them. not_visible: listed routes SWIM can't see, so the summary puts them under can't verify instead of not flown. Leave out iata to cover every route of that airline. Each entry needs a reason.",
+  "fleets": [
+    {
+      "operator": "ASA",
+      "airline": "Hawaiian Airlines",
+      "aircraft": ["A332", "A321", "A21N", "B712"],
+      "reason": "Since Alaska and Hawaiian combined, Hawaiian's flights are filed under Alaska's call sign (no HAL flights at PDX at all). Alaska flies only Boeing 737s and Embraer 175s, so the Airbus A330, A321 and Boeing 717 under ASA are Hawaiian's.",
+      "added": "2026-12-05"
+    }
+  ],
+  "not_visible": [
+    {
+      "airline": "SeaPort Airlines",
+      "reason": "SeaPort flies PC 12 shuttles (up to 16 a day to BFI) but none show up as SQH. They most likely file under tail numbers, which TFMS codes as XXX and the collector drops with general aviation.",
+      "added": "2026-12-05"
+    }
+  ]
+}

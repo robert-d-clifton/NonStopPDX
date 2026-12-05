@@ -105,13 +105,15 @@ class Route(models.Model):
 class Override(models.Model):
     """A hand made fix for source lag. data/overrides.json is the source of truth; see import_overrides."""
 
-    ACTIONS = [("add", "Add a route"), ("remove", "Remove a route"), ("set", "Set a route's kind")]
+    ACTIONS = [("add", "Add a route"), ("remove", "Remove a route"), ("set", "Set a route's kind or return date")]
 
     action = models.CharField(max_length=10, choices=ACTIONS)
     iata = models.CharField("IATA code", max_length=3)
     city = models.CharField(max_length=120, blank=True)
     airline = models.CharField(max_length=120, blank=True, help_text="Required for add and set")
     kind = models.CharField(max_length=20, choices=KINDS, blank=True)
+    resumes = models.CharField(max_length=60, blank=True,
+                               help_text='For a set: when a paused route comes back, written like "April 13, 2027"')
     reason = models.TextField()
     added = models.DateField(null=True, blank=True)
     review_by = models.DateField(null=True, blank=True)
@@ -126,7 +128,7 @@ class Override(models.Model):
     def as_dict(self) -> dict:
         """The shape sync.pdx_routes expects, leaving out empty fields."""
         out = {"action": self.action, "iata": self.iata.upper()}
-        for key in ("city", "airline", "kind", "reason", "note"):
+        for key in ("city", "airline", "kind", "resumes", "reason", "note"):
             if getattr(self, key):
                 out[key] = getattr(self, key)
         for key in ("added", "review_by"):

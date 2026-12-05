@@ -34,7 +34,7 @@ The site listens on `WEB_BIND` from `.env` (127.0.0.1:8000 unless you change it)
 | `import_overrides` / `export_overrides` | `data/overrides.json` is the source of truth. Import loads it into the database; export writes admin site changes back so they can be committed. |
 | `import_stories` / `export_stories` | The same, for `stories/*.md`. |
 | `import_airlines` | Applies `data/airlines.json`: airline page addresses, codes, websites, and which regional brands (like United Express) belong to which airline. `sync_routes` runs it too. |
-| `summarize_swim` | Reads the SWIM collector's files in `data/swim` and reports, for each route, the days, Portland times and aircraft it actually flew, then compares that with the active routes. Cargo call signs in `data/swim_cargo.json` are left out. The full summary goes to `data/raw/swim/`. Also runs on the host as `python3 -m sync.swim_summary`, against `data/routes.json`. |
+| `summarize_swim` | Reads the SWIM collector's files in `data/swim` and reports, for each route, the days, Portland times and aircraft it actually flew, then compares that with the active routes. Cargo call signs in `data/swim_cargo.json` are left out. `data/swim_checks.json` holds two kinds of hand kept rules: `fleets` (flights filed under one airline's call sign but flown by another, like Hawaiian's under Alaska's, told apart by aircraft type) and `not_visible` (airlines SWIM can't see, like SeaPort, listed as can't verify instead of not flown). The full summary goes to `data/raw/swim/`. Also runs on the host as `python3 -m sync.swim_summary`, against `data/routes.json`. |
 
 Every sync run is recorded in the admin site under Sync runs, with its warnings.
 
@@ -86,6 +86,13 @@ Sources lag reality now and then, like a seasonal route Wikipedia drops while it
   ```json
   { "action": "set", "iata": "AZA", "airline": "Allegiant Air", "kind": "seasonal",
     "reason": "BTS shows February to August flights only", "review_by": "2027-09-01" }
+  ```
+
+  A `set` can also give `resumes`, the date a paused route comes back, written the way Wikipedia writes it. The pages then show "Back Apr 13". Wikipedia's own date wins once it has one, and the run warns when it does or when the date has passed:
+
+  ```json
+  { "action": "set", "iata": "BNA", "airline": "Alaska Airlines", "resumes": "April 13, 2027",
+    "reason": "Paused for the winter (AeroRoutes)", "review_by": "2027-04-20" }
   ```
 
 * `reason` is required, so future you knows why it's there.

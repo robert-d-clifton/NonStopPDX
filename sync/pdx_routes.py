@@ -228,7 +228,8 @@ def parse_routes(wikitext: str) -> list[Service]:
 # either direction: "add" a route Wikipedia is missing (say a seasonal route
 # that's paused right now), "remove" one that's listed but not really
 # flying, or "set" the kind of a route Wikipedia labels wrong (say a seasonal
-# route listed as year round). Every entry needs a reason, and a review_by
+# route listed as year round) or the date a paused route comes back
+# ("resumes", written like "April 13, 2027"). Every entry needs a reason, and a review_by
 # date so stale overrides get flagged instead of quietly living forever.
 
 KINDS = ("year-round", "seasonal", "charter", "seasonal charter")
@@ -246,8 +247,15 @@ def load_overrides(path: Path = OVERRIDES_FILE) -> list[dict]:
             raise ValueError(f"Override #{i}: iata and reason are required")
         if e["action"] in ("add", "set") and not e.get("airline"):
             raise ValueError(f"Override #{i}: an {e['action']} needs an airline")
-        if e["action"] == "set" and e.get("kind") not in KINDS:
-            raise ValueError(f"Override #{i}: a set needs a kind, one of {', '.join(KINDS)}")
+        if e["action"] == "set" and not (e.get("kind") or e.get("resumes")):
+            raise ValueError(f"Override #{i}: a set needs a kind, a resumes date, or both")
+        if e["action"] == "set" and e.get("kind") and e["kind"] not in KINDS:
+            raise ValueError(f"Override #{i}: kind must be one of {', '.join(KINDS)}")
+        if e.get("resumes"):
+            try:
+                datetime.strptime(e["resumes"], "%B %d, %Y")
+            except ValueError:
+                raise ValueError(f"Override #{i}: resumes must be written like \"April 13, 2027\"") from None
         e["iata"] = e["iata"].upper()
     return entries
 
@@ -276,10 +284,12 @@ def _matches(e: dict, code: str, airline: str) -> bool:
 
 
 def review_overrides(overrides: list[dict], wiki_pairs: set[tuple[str, str]], today: str,
-                     wiki_kinds: dict[tuple[str, str], set[str]] | None = None) -> list[str]:
+                     wiki_kinds: dict[tuple[str, str], set[str]] | None = None,
+                     wiki_resumes: dict[tuple[str, str], str] | None = None) -> list[str]:
     """Warnings for overrides that look stale: Wikipedia caught up, or review_by has passed.
 
-    wiki_kinds maps (iata, airline lowercased) to the kinds Wikipedia gives that route.
+    wiki_kinds maps (iata, airline lowercased) to the kinds Wikipedia gives that route,
+    and wiki_resumes to the resumes date it gives, when it gives one.
     """
     warnings = []
     for e in overrides:
@@ -293,8 +303,14 @@ def review_overrides(overrides: list[dict], wiki_pairs: set[tuple[str, str]], to
             kinds = (wiki_kinds or {}).get((e["iata"], e["airline"].lower()))
             if not kinds:
                 warnings.append(f"{label}: Wikipedia doesn't list this route, so there's nothing to change")
-            elif kinds == {e["kind"]}:
+            elif e.get("kind") and kinds == {e["kind"]} and not e.get("resumes"):
                 warnings.append(f"{label}: Wikipedia says {e['kind']} now, the override can probably go")
+            if e.get("resumes") and (wiki_resumes or {}).get((e["iata"], e["airline"].lower())):
+                warnings.append(f"{label}: Wikipedia gives a resumes date now, the override can probably go")
+            if e.get("resumes"):
+                back = datetime.strptime(e["resumes"], "%B %d, %Y").date().isoformat()
+                if back < today:
+                    warnings.append(f"{label}: the route should be back by now ({e['resumes']}), drop the resumes date")
         if e.get("review_by") and e["review_by"] < today:
             warnings.append(f"{label}: past its review_by date ({e['review_by']})")
     return warnings
@@ -414,10 +430,13 @@ def build_dataset(services: list[Service], offline: bool = False,
     wiki_pairs = {(article_iata.get(s.destination_article, ""), s.airline)
                   for s in services if s.source == "wikipedia"}
     wiki_kinds: dict[tuple[str, str], set[str]] = {}
+    wiki_resumes: dict[tuple[str, str], str] = {}
     for s in services:
         if s.source == "wikipedia":
             key = (article_iata.get(s.destination_article, ""), s.airline.lower())
             wiki_kinds.setdefault(key, set()).add(s.kind)
+            if s.resumes:
+                wiki_resumes[key] = s.resumes
     removes = [e for e in overrides if e["action"] == "remove"]
     removed = []
     kept = []
@@ -429,15 +448,21 @@ def build_dataset(services: list[Service], offline: bool = False,
             kept.append(s)
     services = kept
 
-    # Apply kind changes from "set" overrides.
+    # Apply kind and resumes changes from "set" overrides. Wikipedia's own resumes date wins.
     sets = [e for e in overrides if e["action"] == "set"]
     changed = []
     for s in services:
         code = article_iata.get(s.destination_article, "")
         for e in sets:
-            if s.source == "wikipedia" and _matches(e, code, s.airline) and s.kind != e["kind"]:
+            if s.source != "wikipedia" or not _matches(e, code, s.airline):
+                continue
+            if e.get("kind") and s.kind != e["kind"]:
                 changed.append(f"{code} {s.airline} {s.kind} to {e['kind']}")
                 s.kind, s.kind_source = e["kind"], "manual"
+            if e.get("resumes") and not s.resumes:
+                changed.append(f"{code} {s.airline} resumes {e['resumes']}")
+                s.resumes = e["resumes"]
+                s.note = s.note or f"resumes {e['resumes']}"
 
     origin = by_iata.get(ORIGIN_IATA)
     destinations: dict[str, dict] = {}
@@ -480,7 +505,8 @@ def build_dataset(services: list[Service], offline: bool = False,
             "added": [f"{s.destination_article[5:]} {s.airline}" for s in services if s.source == "manual"],
             "removed": removed,
             "changed": changed,
-            "warnings": review_overrides(overrides, wiki_pairs, datetime.now().date().isoformat(), wiki_kinds),
+            "warnings": review_overrides(overrides, wiki_pairs, datetime.now().date().isoformat(), wiki_kinds,
+                                         wiki_resumes),
         },
         "destinations": ordered,
     }

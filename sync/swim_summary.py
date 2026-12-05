@@ -36,6 +36,7 @@ SWIM_DIR = DATA_DIR / "swim"
 RAW_DIR = DATA_DIR / "raw" / "swim"
 OPERATORS_FILE = DATA_DIR / "swim_operators.json"
 CARGO_FILE = DATA_DIR / "swim_cargo.json"
+CHECKS_FILE = DATA_DIR / "swim_checks.json"
 AIRLINES_FILE = DATA_DIR / "airlines.json"
 ROUTES_FILE = DATA_DIR / "routes.json"
 
@@ -256,11 +257,14 @@ def describe_days(days: list[str]) -> str:
 
 
 def summarize(flights: list[Flight], iata_by_icao: dict[str, str], operators: dict[str, str],
-              first: date, last: date, is_cargo=lambda callsign: False) -> dict:
+              first: date, last: date, is_cargo=lambda callsign: False,
+              fleet_airline=lambda flight: None) -> dict:
     """Group flights that flew between first and last (Portland dates) by route and direction.
 
     operators maps a three letter airline code to its name; a flight is filed under the
     brand it flies for (major), or its operator when the brand code isn't one we know.
+    fleet_airline names the airline that really flies a flight filed under another's
+    call sign (see fleet_matcher), or returns None.
     Cargo call signs are counted apart and left out of the routes."""
     by_callsign: dict[tuple, list[Flight]] = defaultdict(list)
     cancelled, cargo = Counter(), Counter()
@@ -269,7 +273,7 @@ def summarize(flights: list[Flight], iata_by_icao: dict[str, str], operators: di
         if not (first <= when.date() <= last) or f.other_airport in ("", PDX_ICAO):
             continue
         other = iata_by_icao.get(f.other_airport, f.other_airport)
-        airline = operators.get(f.major) or operators.get(f.operator) or f.operator
+        airline = fleet_airline(f) or operators.get(f.major) or operators.get(f.operator) or f.operator
         direction = "out" if f.departs_pdx else "in"
         if not f.flew:
             if f.cancelled:
@@ -330,44 +334,84 @@ def summarize(flights: list[Flight], iata_by_icao: dict[str, str], operators: di
     }
 
 
-def compare(summary: dict, listed: list[dict], main_airline: dict[str, str], regular: int = 4) -> dict:
+def fleet_matcher(fleets: list[dict]):
+    """A fleet_airline for summarize: the airline named by the first fleets entry whose
+    operator and aircraft type match the flight."""
+    rules = [(r["operator"], set(r["aircraft"]), r["airline"]) for r in fleets]
+
+    def fleet_airline(flight: Flight) -> str | None:
+        aircraft = flight.main_aircraft()
+        return next((name for op, types, name in rules if flight.operator == op and aircraft in types), None)
+    return fleet_airline
+
+
+def fleet_partners(fleets: list[dict], operators: dict[str, str]) -> dict[str, str]:
+    """Each fleets airline paired with the airline whose call sign it flies under, both ways."""
+    pairs = {}
+    for r in fleets:
+        filer = operators.get(r["operator"], r["operator"])
+        pairs[r["airline"]], pairs[filer] = filer, r["airline"]
+    return pairs
+
+
+def compare(summary: dict, listed: list[dict], main_airline: dict[str, str], regular: int = 4,
+            not_visible: list[dict] | None = None, partners: dict[str, str] | None = None) -> dict:
     """Line up what flew against the route list, at the main airline level.
 
     listed holds {"iata", "airline", "kind"} and may add "begins" or "resumes", the
     Wikipedia date text. main_airline maps a brand, like Delta Connection, to its main
     airline. A route needs regular departures to count as flown; fewer are usually
     charters, diversions or aircraft being moved. A listed route that hasn't flown and
-    starts or comes back after the window goes under starts_later, not listed_not_seen."""
+    starts or comes back after the window goes under starts_later, and one SWIM can't
+    see (not_visible, by airline and optionally iata) under cant_verify, not listed_not_seen.
+    partners pairs airlines that fly for each other (see fleet_partners): a listed route
+    with no flights of its own counts its partner's flights there, marked with flown_by,
+    and those flights aren't reported as unlisted."""
+    def hidden(iata: str, rows: list[dict]) -> dict | None:
+        names = {r["airline"] for r in rows}
+        return next((h for h in not_visible or []
+                     if h["airline"] in names and h.get("iata", iata) == iata), None)
+
     flown = {(r["iata"], r["airline"]): r for r in summary["routes"] if r["departures"]}
     listed_keys: dict[tuple, list[dict]] = {}
     for r in listed:
         listed_keys.setdefault((r["iata"], main_airline.get(r["airline"], r["airline"])), []).append(r)
     window_end = date.fromisoformat(str(summary["last_day"]))
 
-    verified, few, not_seen, starts_later, not_listed, occasional = [], [], [], [], [], []
+    partners = partners or {}
+    used_by_partner: set[tuple] = set()
+    verified, few, not_seen, starts_later, cant_verify, not_listed, occasional = [], [], [], [], [], [], []
     for key, rows in sorted(listed_keys.items()):
         route = flown.get(key)
         entry = {"iata": key[0], "airline": key[1], "listed_as": sorted({r["airline"] for r in rows}),
                  "kind": sorted({r["kind"] for r in rows})}
+        partner_key = (key[0], partners.get(key[1]))
+        if not route and partner_key[1] and partner_key in flown:
+            route = flown[partner_key]
+            entry["flown_by"] = partner_key[1]
+            used_by_partner.add(partner_key)
         if not route:
             start = next((d for d in sorted(filter(None, map(start_date, rows))) if d > window_end), None)
             if start:
                 entry["starts"] = start.isoformat()
                 starts_later.append(entry)
+            elif rule := hidden(key[0], rows):
+                entry["reason"] = rule["reason"]
+                cant_verify.append(entry)
             else:
                 not_seen.append(entry)
             continue
         entry.update(departures=route["departures"], last_flown=route["last_flown"])
         (verified if route["departures"] >= regular else few).append(entry)
     for key, route in sorted(flown.items()):
-        if key in listed_keys:
+        if key in listed_keys or key in used_by_partner or (key[0], partners.get(key[1])) in listed_keys:
             continue
         entry = {"iata": key[0], "airline": key[1], "departures": route["departures"],
                  "callsigns": sorted({s["callsign"] for s in route["out"]}),
                  "operators": route["operators"], "last_flown": route["last_flown"]}
         (not_listed if route["departures"] >= regular else occasional).append(entry)
     return {"verified": verified, "few_departures": few, "listed_not_seen": not_seen,
-            "starts_later": starts_later, "flown_not_listed": not_listed, "occasional_not_listed": occasional}
+            "starts_later": starts_later, "cant_verify": cant_verify, "flown_not_listed": not_listed, "occasional_not_listed": occasional}
 
 
 def start_date(row: dict) -> date | None:
@@ -390,6 +434,12 @@ def load_cargo(path: Path = CARGO_FILE) -> dict[str, list[str]]:
     """Cargo call sign ranges by operator. Kept apart from swim_operators.json, whose
     every three letter key the collector reads as an airline to keep."""
     return {op: spec["ranges"] for op, spec in json.loads(path.read_text(encoding="utf-8"))["cargo"].items()}
+
+
+def load_checks(path: Path = CHECKS_FILE) -> dict:
+    """The fleets and not_visible rules from swim_checks.json."""
+    data = json.loads(path.read_text(encoding="utf-8"))
+    return {"fleets": data.get("fleets", []), "not_visible": data.get("not_visible", [])}
 
 
 def load_main_airlines(path: Path = AIRLINES_FILE) -> dict[str, str]:
@@ -418,9 +468,11 @@ def run(listed: list[dict], swim_dir: Path = SWIM_DIR) -> dict:
     if not window:
         raise SystemExit("The SWIM files don't cover a full day yet")
     first, last = window
-    summary = summarize(flights, icao_to_iata(load_ourairports()), load_operators(), first, last,
-                        cargo_matcher(load_cargo()))
-    summary["comparison"] = compare(summary, listed, load_main_airlines())
+    checks, operators = load_checks(), load_operators()
+    summary = summarize(flights, icao_to_iata(load_ourairports()), operators, first, last,
+                        cargo_matcher(load_cargo()), fleet_matcher(checks["fleets"]))
+    summary["comparison"] = compare(summary, listed, load_main_airlines(), not_visible=checks["not_visible"],
+                                    partners=fleet_partners(checks["fleets"], operators))
     summary["source"] = "Derived from the FAA SWIM TFMS flight data feed"
     RAW_DIR.mkdir(parents=True, exist_ok=True)
     out = RAW_DIR / f"summary_{first}_{last}.json"
@@ -447,6 +499,8 @@ def report(summary: dict) -> str:
          lambda r: f"{r['iata']} {', '.join(r['listed_as'])} ({', '.join(r['kind'])})"),
         ("Listed, starts or comes back later", c["starts_later"],
          lambda r: f"{r['iata']} {', '.join(r['listed_as'])}: {r['starts']}"),
+        ("Listed, can't verify with SWIM", c["cant_verify"],
+         lambda r: f"{r['iata']} {', '.join(r['listed_as'])}"),
         ("Flown regularly, not listed", c["flown_not_listed"],
          lambda r: f"{r['iata']} {r['airline']}: {r['departures']} departures ({', '.join(r['callsigns'])})"),
         ("Flown now and then, not listed (charters, diversions, repositioning)", c["occasional_not_listed"],
