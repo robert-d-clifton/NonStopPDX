@@ -157,7 +157,7 @@ def build(osm: dict) -> dict:
         else:
             continue
         shapes.append({"kind": kind, "name": name, "pts": [[round(x), round(y)] for x, y in pts]})
-    shapes = walkways(shapes)
+    shapes = tidy_joins(walkways(shapes))
     shapes.sort(key=lambda s: (s["kind"], s["name"]))
 
     areas = [(s["name"][-1] if s["name"].startswith("Concourse") else "main", s["pts"])
@@ -189,6 +189,39 @@ def build(osm: dict) -> dict:
     places.sort(key=lambda pl: (pl["area"], pl["category"], pl["name"].lower()))
     return {"_source": "© OpenStreetMap contributors, ODbL. Built by tools/build_terminal.py; edit that, not this file.",
             "shapes": shapes, "gates": gates, "places": places, "rail": rail_lines(els, nodes)}
+
+
+# Hand fixes where OpenStreetMap's outlines don't meet cleanly at this scale. Each replaces the run of a
+# shape's points inside box (x0, y0, x1, y1, in meters) with pts, in the ring's own order.
+JOINS = [
+    # Concourse E meets the main terminal along one straight end wall. In OSM the main terminal's corner pokes
+    # past E's north side, E has a short leg off its south side, and the two overlap in a sliver of tiny jogs.
+    {"shape": "Main terminal", "box": (75, -170, 115, -115), "pts": [[91, -137], [101, -155]]},
+    {"shape": "Concourse E", "box": (75, -175, 120, -135), "pts": [[91, -137], [101, -155]]},
+]
+
+
+def tidy_joins(shapes: list[dict], joins: list[dict] = JOINS) -> list[dict]:
+    """Apply JOINS. A fix whose box catches no points, or points that aren't one run, is skipped with a warning."""
+    for fix in joins:
+        shape = next((s for s in shapes if s["name"] == fix["shape"]), None)
+        if shape is None:
+            print(f"Join fix skipped: no shape named {fix['shape']}", file=sys.stderr)
+            continue
+        ring = shape["pts"][:-1] if shape["pts"][0] == shape["pts"][-1] else shape["pts"][:]
+        x0, y0, x1, y1 = fix["box"]
+        hit = [x0 <= x <= x1 and y0 <= y <= y1 for x, y in ring]
+        if not any(hit) or all(hit):
+            print(f"Join fix skipped for {fix['shape']}: its box catches no points, or all of them", file=sys.stderr)
+            continue
+        start = next(i for i in range(len(ring)) if not hit[i] and hit[(i + 1) % len(ring)])
+        ring, hit = ring[start + 1:] + ring[:start + 1], hit[start + 1:] + hit[:start + 1]
+        run = hit.index(False)
+        if any(hit[run:]):
+            print(f"Join fix skipped for {fix['shape']}: its box catches points that aren't one run", file=sys.stderr)
+            continue
+        shape["pts"] = fix["pts"] + ring[run:] + [fix["pts"][0]]
+    return shapes
 
 
 def walkways(shapes: list[dict]) -> list[dict]:
