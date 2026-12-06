@@ -21,10 +21,10 @@
         </div>
         {% endif %}
         <div class="readout" aria-live="polite">
-          <span class="eyebrow">Selected destination</span>
-          <div class="codes"><div class="flaps" id="readout-code" aria-hidden="true"></div></div>
-          <div class="name" id="readout-name">Tap a dot on the map</div>
-          <div class="meta" id="readout-meta">Each one shows its distance, flight time and airlines here.</div>
+          <span class="eyebrow" id="readout-eyebrow">Departing from</span>
+          <div class="codes"><div class="flaps" id="readout-code" aria-hidden="true"><span class="flap">P</span><span class="flap">D</span><span class="flap">X</span></div></div>
+          <div class="name" id="readout-name">Portland</div>
+          <div class="meta" id="readout-meta">{{ map_intro }}</div>
           <a class="readout-link" id="readout-link" href="#" hidden></a>
         </div>
         <div class="legend">

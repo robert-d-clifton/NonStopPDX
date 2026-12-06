@@ -225,6 +225,7 @@
     selected = code;
     const p = byCode[code];
     M.flapRow(roCode, code);
+    document.getElementById("readout-eyebrow").textContent = "Selected destination";
     document.getElementById("readout-name").textContent = p.name;
     const miles = p.miles !== null ? `${p.miles.toLocaleString("en-US")} miles · about ${p.flight}` : "";
     document.getElementById("readout-meta").textContent = [miles, p.airlines.join(", "), p.service].filter(Boolean).join(" · ");

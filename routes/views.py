@@ -9,7 +9,7 @@ from sync.swim_summary import load_checks
 
 from .drawings import drawing_for
 from .flights import check_for, coverage_start, portland_today
-from .display import (board_rows, flight_minutes, google_flights_url, hours_minutes, route_note, service_for,
+from .display import (board_rows, flight_minutes, google_flights_url, hours_minutes, map_intro, route_note, service_for,
                       short_airline, short_name)
 from .models import Airline, Airport, Route, SyncRun
 from .terminal import inside_pdx
@@ -68,6 +68,7 @@ def home(request):
         "last_sync": last_sync,
         "map_points": map_points(all_rows),
         "map_label": f"Map of the {len(all_rows)} nonstop routes from PDX. The departures list below has every destination.",
+        "map_intro": map_intro([(r.name, r.miles) for r in all_rows], len(all_rows)),
         "show_west": True,
         "zoomable": True,
     })
@@ -193,6 +194,8 @@ def airline(request, slug):
         "farthest": farthest,
         "has_brands": any(r["brand"] for r in rows),
         "map_points": points,
+        "map_intro": map_intro([(r["name"], r["miles"]) for r in rows],
+                               Airport.objects.filter(is_destination=True).count(), short_airline(airline.name)),
         "show_west": sum(1 for p in points if p["miles"] is not None and p["miles"] < 1150) >= 2,
     })
 

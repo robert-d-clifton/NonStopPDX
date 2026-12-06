@@ -105,6 +105,24 @@ def route_note(route) -> str:
     return label
 
 
+def map_intro(places: list[tuple[str, int | None]], total: int, airline: str = "") -> str:
+    """The map panel's line before anyone picks a dot: how many nonstops, nearest to farthest.
+
+    places holds (short name, miles). With an airline, it says how many of PDX's nonstops it flies."""
+    known = sorted((m, n) for n, m in places if m is not None)
+    count = len(places)
+    if airline:
+        lead = f"{airline} flies {count} of PDX's {total} nonstops" if count != total else f"{airline} flies all {total} of PDX's nonstops"
+    else:
+        lead = f"{count} nonstop{'s' if count != 1 else ''}"
+    if len(known) >= 2:
+        (near_mi, near), (far_mi, far) = known[0], known[-1]
+        return f"{lead}, from {near} at {near_mi:,} miles to {far} at {far_mi:,}."
+    if known:
+        return f"{lead}, to {known[0][1]} at {known[0][0]:,} miles."
+    return f"{lead}."
+
+
 def google_flights_url(iata: str) -> str:
     from urllib.parse import quote
     return "https://www.google.com/travel/flights?q=" + quote(f"Nonstop flights from PDX to {iata}")

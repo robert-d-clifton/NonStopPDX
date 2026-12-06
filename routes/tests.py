@@ -359,3 +359,14 @@ class InsidePdxTests(TestCase):
         self.assertNotIn("Prineta ATM", names("C"))
         halls = [label for label, _, _ in areas["main"]["groups"]]
         self.assertEqual(halls[:2], ["Ticket Hall", "Mezzanine"])
+
+
+class MapIntroTests(TestCase):
+    def test_home_and_airline_lines(self):
+        from routes.display import map_intro
+        places = [("Seattle", 129), ("Frankfurt", 5212), ("Eugene", 106)]
+        self.assertEqual(map_intro(places, 3), "3 nonstops, from Eugene at 106 miles to Frankfurt at 5,212.")
+        self.assertEqual(map_intro(places[:2], 84, "Alaska"),
+                         "Alaska flies 2 of PDX's 84 nonstops, from Seattle at 129 miles to Frankfurt at 5,212.")
+        self.assertEqual(map_intro([("Pendleton", 182)], 84, "Boutique Air"),
+                         "Boutique Air flies 1 of PDX's 84 nonstops, to Pendleton at 182 miles.")
