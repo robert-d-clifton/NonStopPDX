@@ -12,7 +12,8 @@ CHECK_EVERY_SECONDS = 3600
 
 
 class Command(BaseCommand):
-    help = "Run the route sync, then the OpenSky check, whenever the last good run is older than SYNC_INTERVAL_HOURS."
+    help = ("Run the route sync whenever the last good run is older than SYNC_INTERVAL_HOURS, load SWIM flights "
+            "every hour when SWIM_INGEST is on, and run the OpenSky check only when OPENSKY_ENABLED is on.")
 
     def due(self, kind: str) -> bool:
         last = SyncRun.objects.filter(kind=kind, ok=True).order_by("-finished_at").first()
@@ -23,12 +24,18 @@ class Command(BaseCommand):
             call_command(name, stdout=self.stdout, stderr=self.stderr)
         except CommandError as exc:
             self.stderr.write(f"{name} failed: {exc}")
+        except Exception as exc:  # keep the loop alive; the next hour tries again
+            self.stderr.write(f"{name} crashed: {exc.__class__.__name__}: {exc}")
 
     def handle(self, *args, **options):
-        self.stdout.write(f"Scheduler started. Syncs run every {settings.SYNC_INTERVAL_HOURS} hours.")
+        self.stdout.write(f"Scheduler started. Syncs run every {settings.SYNC_INTERVAL_HOURS} hours"
+                          f"{', SWIM flights every hour' if settings.SWIM_INGEST else ''}"
+                          f"{', OpenSky on' if settings.OPENSKY_ENABLED else ''}.")
         while True:
             if self.due("routes"):
                 self.run("sync_routes")
-            if self.due("opensky") and not self.due("routes"):
+            if settings.SWIM_INGEST:
+                self.run("ingest_swim")
+            if settings.OPENSKY_ENABLED and self.due("opensky") and not self.due("routes"):
                 self.run("sync_opensky")
             time.sleep(CHECK_EVERY_SECONDS)

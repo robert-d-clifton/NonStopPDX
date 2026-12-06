@@ -42,8 +42,11 @@
       <a class="fares" href="{{ fares_url }}" target="_blank" rel="noopener">Check fares on Google Flights</a>
       {% endif %}
 
-      {% if snapshot and snapshot.departures %}
-      <p class="observed">OpenSky saw {{ snapshot.departures }} departure{{ snapshot.departures|pluralize }} to {{ airport.iata }} the week of {{ snapshot.week_start|date:"F j" }}. Its arrival airports are estimates, so treat this as a rough count.</p>
+      {% if checks %}
+      <ul class="checks">
+        {% for c in checks %}<li class="check {{ c.state }}">{% if checks_named %}<b>{{ c.airline }}</b> {% endif %}{{ c.text }}</li>{% endfor %}
+      </ul>
+      <p class="observed">From flight tracking data.</p>
       {% endif %}
       </div>
     </div>

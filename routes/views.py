@@ -5,7 +5,10 @@ from django.urls import reverse
 
 from stories.models import Story
 
+from sync.swim_summary import load_checks
+
 from .drawings import drawing_for
+from .flights import check_for, coverage_start, portland_today
 from .display import (board_rows, flight_minutes, google_flights_url, hours_minutes, route_note, service_for,
                       short_airline, short_name)
 from .models import Airline, Airport, Route, SyncRun
@@ -47,10 +50,14 @@ def home(request):
     if current not in FILTERS:
         current = "az"
     airports = Airport.objects.filter(is_destination=True).prefetch_related(
-        Prefetch("routes", queryset=Route.objects.filter(active=True).select_related("airline").order_by("airline__name"),
+        Prefetch("routes", queryset=Route.objects.filter(active=True).select_related("airline__parent").order_by("airline__name"),
                  to_attr="active_routes")
     )
     all_rows = board_rows(airports)
+    today, since, hidden = portland_today(), coverage_start(), load_checks()["not_visible"]
+    for row in all_rows:
+        checks = [check_for(r, today, since, hidden) for r in row.airport.active_routes]
+        row.verified = next((c.text for c in checks if c.state == "verified"), "")
     rows = FILTERS[current][1](all_rows)
     last_sync = SyncRun.objects.filter(kind="routes", ok=True).order_by("-finished_at").first()
     return render(request, "routes/home.html", {
@@ -82,7 +89,12 @@ def destination(request, code):
     service = service_for(active) if active else None
     year_round = any(r.kind == "year-round" for r in active)
     story = Story.objects.filter(airport=airport).first()
-    snapshot = airport.snapshots.filter(source="opensky").order_by("-week_start").first()
+    today, since, hidden = portland_today(), coverage_start(), load_checks()["not_visible"]
+    checks = []
+    for r in active:
+        c = check_for(r, today, since, hidden)
+        if c.public and c.text:
+            checks.append({"airline": short_airline(r.airline.name), "text": c.text, "state": c.state})
     point = None
     if airport.latitude is not None and airport.longitude is not None:
         point = {"code": airport.iata, "name": name, "lat": airport.latitude, "lon": airport.longitude,
@@ -97,7 +109,8 @@ def destination(request, code):
         "service": service,
         "flight": hours_minutes(flight_minutes(airport.distance_mi)),
         "story": story,
-        "snapshot": snapshot,
+        "checks": checks,
+        "checks_named": len(active) > 1,
         "fares_url": google_flights_url(airport.iata),
         "route_point": point,
     })

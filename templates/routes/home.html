@@ -40,7 +40,7 @@
                 <td>{{ row.airlines }}</td>
                 <td class="num">{{ row.miles|miles }}</td>
                 <td class="num">{{ row.flight }}</td>
-                <td><span class="st {{ row.service.css }}">{{ row.service.label }}</span></td>
+                <td><span class="st {{ row.service.css }}">{{ row.service.label }}</span>{% if row.verified %} <span class="vf" title="{{ row.verified }}" aria-label="{{ row.verified }}">✓</span>{% endif %}</td>
               </tr>
               {% endfor %}
             </tbody>

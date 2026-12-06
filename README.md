@@ -23,14 +23,15 @@ The site listens on `WEB_BIND` from `.env` (127.0.0.1:8000 unless you change it)
 |---------|--------------|
 | `db` | PostgreSQL 17, with its data in the `pgdata` volume |
 | `web` | Django under gunicorn. The code folder is mounted, so changes show up without a rebuild. |
-| `scheduler` | Runs `sync_routes`, then `sync_opensky`, whenever the last good run is older than `SYNC_INTERVAL_HOURS` |
+| `scheduler` | Runs `sync_routes` whenever the last good run is older than `SYNC_INTERVAL_HOURS`, and `ingest_swim` every hour (`SWIM_INGEST=1`). `sync_opensky` runs only with `OPENSKY_ENABLED=1`; it's kept off as a backup in case the SWIM feed ends. |
 
 ### Management commands
 
 | Command | What it does |
 |---------|--------------|
 | `sync_routes` | Pulls Wikipedia and OurAirports into the database, applying overrides. Routes that disappear are turned off, not deleted. `--write-files` also refreshes `data/routes.json` and `data/routes.csv`. |
-| `sync_opensky` | Stores a week of observed departures per destination. Needs the OpenSky settings in `.env`. |
+| `sync_opensky` | Stores a week of observed departures per destination. Needs the OpenSky settings in `.env`. Off since SWIM verification shipped. |
+| `ingest_swim` | Loads the SWIM collector's day files into the `Flight` table (kept for good), matches each flight to a listed route with the same rules as `summarize_swim`, flags the rest for the admin's Flights to review list (cargo likely, one off, possibly new), updates each route's `last_flown_on`, and deletes raw day files older than a year. Reads only files changed since the last good run; `--all` rereads everything. Warns about aircraft types missing from `data/aircraft.json`. |
 | `import_overrides` / `export_overrides` | `data/overrides.json` is the source of truth. Import loads it into the database; export writes admin site changes back so they can be committed. |
 | `import_stories` / `export_stories` | The same, for `stories/*.md`. |
 | `import_airlines` | Applies `data/airlines.json`: airline page addresses, codes, websites, and which regional brands (like United Express) belong to which airline. `sync_routes` runs it too. |
@@ -104,7 +105,25 @@ Sources lag reality now and then, like a seasonal route Wikipedia drops while it
 * Wikipedia is crowd edited, so a bad edit can slip through. The output records the revision it came from.
 * No schedules or frequencies yet. The free BTS T-100 data could add monthly flight counts later.
 
+### Verified routes
+
+Destination pages show a line for each airline, worked out from `Route.last_flown_on` (`routes/flights.py`):
+
+| State | When | Line |
+|---|---|---|
+| Verified | Departed in the last 7 days | Verified · last flew Wednesday, Dec 2 |
+| Not yet flying | Start or return date in the future | Back Apr 13, 2027 |
+| Can't verify | Airline in `not_visible`, like SeaPort | Schedule from the airline |
+| Off for the season | Seasonal, not flown in 7 days | Last flew Sep 30 · seasonal |
+| Recent | Year round, last flew 8 to 13 days ago | Last flew Nov 26 |
+| Not seen lately | Year round, not flown in 14 days or more | Not shown; flagged in the admin's route list |
+
+The departures board marks destinations with a verified route with a check. Pages say "From flight tracking data" and never call it FAA data. Routes sharing a destination and main airline (Delta and Delta Connection) share the date, since the feed can't tell them apart.
+
 ### OpenSky departures check
+
+Off since SWIM verification shipped (`OPENSKY_ENABLED=0`); the code and credentials stay as a backup.
+
 
 `sync/opensky_departures.py` pulls the last seven complete UTC days of real PDX departures from the [OpenSky Network](https://opensky-network.org/) API and compares them to `data/routes.json`. It needs a free OpenSky API client, with `OPENSKY_CLIENT_ID` and `OPENSKY_CLIENT_SECRET` in a `.env` file at the project root.
 

@@ -70,6 +70,7 @@ class BoardRow:
     region: object
     starting_soon: bool
     seasonal: bool
+    verified: str = ""  # the verified line when any of its routes flew lately, set by the view
 
 
 def board_rows(airports) -> list[BoardRow]:

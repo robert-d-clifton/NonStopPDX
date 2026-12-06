@@ -106,6 +106,10 @@ DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
 
 # Weekly sync settings
 SYNC_INTERVAL_HOURS = int(os.environ.get("SYNC_INTERVAL_HOURS", "168"))
+# Load the SWIM collector's flights every hour (routes/flights.py). On by default.
+SWIM_INGEST = os.environ.get("SWIM_INGEST", "1") == "1"
+# The weekly OpenSky pull, kept as a backup in case the SWIM feed ends. Off since SWIM verification shipped.
+OPENSKY_ENABLED = os.environ.get("OPENSKY_ENABLED", "0") == "1"
 OVERRIDES_FILE = BASE_DIR / "data" / "overrides.json"
 AIRLINES_FILE = BASE_DIR / "data" / "airlines.json"
 DRAWINGS_FILE = BASE_DIR / "data" / "drawings.json"

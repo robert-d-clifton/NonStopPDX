@@ -1,0 +1,245 @@
+{
+  "_help": "Aircraft types by ICAO code, kept by hand. ingest_swim warns about any type it sees that isn't here. size is regional, narrowbody, widebody or turboprop. E75L and E75S are the same plane with long and short wings.",
+  "aircraft": {
+    "A319": {
+      "name": "Airbus A319",
+      "maker": "Airbus",
+      "family": "A320 family",
+      "size": "narrowbody"
+    },
+    "A320": {
+      "name": "Airbus A320",
+      "maker": "Airbus",
+      "family": "A320 family",
+      "size": "narrowbody"
+    },
+    "A321": {
+      "name": "Airbus A321",
+      "maker": "Airbus",
+      "family": "A320 family",
+      "size": "narrowbody"
+    },
+    "A20N": {
+      "name": "Airbus A320neo",
+      "maker": "Airbus",
+      "family": "A320 family",
+      "size": "narrowbody"
+    },
+    "A21N": {
+      "name": "Airbus A321neo",
+      "maker": "Airbus",
+      "family": "A320 family",
+      "size": "narrowbody"
+    },
+    "BCS1": {
+      "name": "Airbus A220-100",
+      "maker": "Airbus",
+      "family": "A220",
+      "size": "narrowbody"
+    },
+    "BCS3": {
+      "name": "Airbus A220-300",
+      "maker": "Airbus",
+      "family": "A220",
+      "size": "narrowbody"
+    },
+    "A332": {
+      "name": "Airbus A330-200",
+      "maker": "Airbus",
+      "family": "A330",
+      "size": "widebody"
+    },
+    "A333": {
+      "name": "Airbus A330-300",
+      "maker": "Airbus",
+      "family": "A330",
+      "size": "widebody"
+    },
+    "A339": {
+      "name": "Airbus A330-900neo",
+      "maker": "Airbus",
+      "family": "A330",
+      "size": "widebody"
+    },
+    "A359": {
+      "name": "Airbus A350-900",
+      "maker": "Airbus",
+      "family": "A350",
+      "size": "widebody"
+    },
+    "B712": {
+      "name": "Boeing 717",
+      "maker": "Boeing",
+      "family": "717",
+      "size": "narrowbody"
+    },
+    "B737": {
+      "name": "Boeing 737-700",
+      "maker": "Boeing",
+      "family": "737",
+      "size": "narrowbody"
+    },
+    "B738": {
+      "name": "Boeing 737-800",
+      "maker": "Boeing",
+      "family": "737",
+      "size": "narrowbody"
+    },
+    "B739": {
+      "name": "Boeing 737-900",
+      "maker": "Boeing",
+      "family": "737",
+      "size": "narrowbody"
+    },
+    "B37M": {
+      "name": "Boeing 737 MAX 7",
+      "maker": "Boeing",
+      "family": "737",
+      "size": "narrowbody"
+    },
+    "B38M": {
+      "name": "Boeing 737 MAX 8",
+      "maker": "Boeing",
+      "family": "737",
+      "size": "narrowbody"
+    },
+    "B39M": {
+      "name": "Boeing 737 MAX 9",
+      "maker": "Boeing",
+      "family": "737",
+      "size": "narrowbody"
+    },
+    "B752": {
+      "name": "Boeing 757-200",
+      "maker": "Boeing",
+      "family": "757",
+      "size": "narrowbody"
+    },
+    "B753": {
+      "name": "Boeing 757-300",
+      "maker": "Boeing",
+      "family": "757",
+      "size": "narrowbody"
+    },
+    "B763": {
+      "name": "Boeing 767-300",
+      "maker": "Boeing",
+      "family": "767",
+      "size": "widebody"
+    },
+    "B764": {
+      "name": "Boeing 767-400",
+      "maker": "Boeing",
+      "family": "767",
+      "size": "widebody"
+    },
+    "B772": {
+      "name": "Boeing 777-200",
+      "maker": "Boeing",
+      "family": "777",
+      "size": "widebody"
+    },
+    "B77W": {
+      "name": "Boeing 777-300ER",
+      "maker": "Boeing",
+      "family": "777",
+      "size": "widebody"
+    },
+    "B788": {
+      "name": "Boeing 787-8",
+      "maker": "Boeing",
+      "family": "787",
+      "size": "widebody"
+    },
+    "B789": {
+      "name": "Boeing 787-9",
+      "maker": "Boeing",
+      "family": "787",
+      "size": "widebody"
+    },
+    "B78X": {
+      "name": "Boeing 787-10",
+      "maker": "Boeing",
+      "family": "787",
+      "size": "widebody"
+    },
+    "E170": {
+      "name": "Embraer 170",
+      "maker": "Embraer",
+      "family": "E-Jet",
+      "size": "regional"
+    },
+    "E75L": {
+      "name": "Embraer 175",
+      "maker": "Embraer",
+      "family": "E-Jet",
+      "size": "regional"
+    },
+    "E75S": {
+      "name": "Embraer 175",
+      "maker": "Embraer",
+      "family": "E-Jet",
+      "size": "regional"
+    },
+    "E190": {
+      "name": "Embraer 190",
+      "maker": "Embraer",
+      "family": "E-Jet",
+      "size": "regional"
+    },
+    "E290": {
+      "name": "Embraer 190-E2",
+      "maker": "Embraer",
+      "family": "E-Jet E2",
+      "size": "regional"
+    },
+    "E295": {
+      "name": "Embraer 195-E2",
+      "maker": "Embraer",
+      "family": "E-Jet E2",
+      "size": "regional"
+    },
+    "CRJ2": {
+      "name": "Bombardier CRJ200",
+      "maker": "Bombardier",
+      "family": "CRJ",
+      "size": "regional"
+    },
+    "CRJ7": {
+      "name": "Bombardier CRJ700",
+      "maker": "Bombardier",
+      "family": "CRJ",
+      "size": "regional"
+    },
+    "CRJ9": {
+      "name": "Bombardier CRJ900",
+      "maker": "Bombardier",
+      "family": "CRJ",
+      "size": "regional"
+    },
+    "DH8D": {
+      "name": "De Havilland Dash 8-400",
+      "maker": "De Havilland Canada",
+      "family": "Dash 8",
+      "size": "turboprop"
+    },
+    "AT76": {
+      "name": "ATR 72-600",
+      "maker": "ATR",
+      "family": "ATR 72",
+      "size": "turboprop"
+    },
+    "PC12": {
+      "name": "Pilatus PC-12",
+      "maker": "Pilatus",
+      "family": "PC-12",
+      "size": "turboprop"
+    },
+    "C208": {
+      "name": "Cessna 208 Caravan",
+      "maker": "Cessna",
+      "family": "Caravan",
+      "size": "turboprop"
+    }
+  }
+}

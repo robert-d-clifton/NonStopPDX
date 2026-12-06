@@ -92,7 +92,9 @@ class Route(models.Model):
     kind_source = models.CharField(max_length=20, blank=True, help_text="manual when a set override changed the kind")
     active = models.BooleanField(default=True, help_text="Turned off when a sync no longer finds the route")
     first_seen = models.DateTimeField(null=True, blank=True)
-    last_seen = models.DateTimeField(null=True, blank=True)
+    last_seen = models.DateTimeField(null=True, blank=True, help_text="Last seen in the Wikipedia data")
+    last_flown_on = models.DateField(null=True, blank=True,
+                                     help_text="Portland date of the last departure seen in flight tracking data")
 
     class Meta:
         ordering = ["destination__city", "airline__name"]
@@ -140,7 +142,7 @@ class Override(models.Model):
 class SyncRun(models.Model):
     """One run of a sync job, kept as an audit trail."""
 
-    KINDS = [("routes", "Wikipedia routes"), ("opensky", "OpenSky departures")]
+    KINDS = [("routes", "Wikipedia routes"), ("opensky", "OpenSky departures"), ("swim", "SWIM flights")]
 
     kind = models.CharField(max_length=20, choices=KINDS)
     started_at = models.DateTimeField()
@@ -174,3 +176,53 @@ class WeeklySnapshot(models.Model):
 
     def __str__(self):
         return f"{self.airport.iata} week of {self.week_start}: {self.departures}"
+
+
+class Flight(models.Model):
+    """One flight to or from PDX seen in flight tracking data, kept for good.
+
+    Airline flights only: the SWIM collector keeps listed airlines' call signs and drops
+    everything else, tail numbers included, so nothing on the LADD list reaches here."""
+
+    DIRECTIONS = [("departure", "Departure"), ("arrival", "Arrival")]
+    REVIEWS = [("cargo", "Cargo likely"), ("one-off", "One off"), ("new", "Possibly new")]
+
+    source = models.CharField(max_length=20, default="swim")
+    source_ref = models.CharField(max_length=40, help_text="The feed's own id, like a SWIM flightRef")
+    direction = models.CharField(max_length=10, choices=DIRECTIONS)
+    airport = models.ForeignKey(Airport, null=True, blank=True, on_delete=models.SET_NULL, related_name="flights",
+                                help_text="The other end of the trip")
+    airport_code = models.CharField(max_length=4, help_text="IATA code when known, else the feed's ICAO code")
+    marketing_code = models.CharField(max_length=3, blank=True, help_text="Whose brand it flies under, like ASA")
+    operator_code = models.CharField(max_length=3, blank=True, help_text="Who flies it, like QXE")
+    airline = models.ForeignKey(Airline, null=True, blank=True, on_delete=models.SET_NULL, related_name="flights")
+    callsign = models.CharField(max_length=10, help_text="Airline flight numbers only, never tail numbers")
+    scheduled_at = models.DateTimeField(null=True, blank=True, help_text="Airline schedule at the PDX end, UTC")
+    departed_at = models.DateTimeField(null=True, blank=True, help_text="Empty means it never left")
+    arrived_at = models.DateTimeField(null=True, blank=True)
+    local_date = models.DateField(db_index=True, help_text="Portland date at the PDX end")
+    aircraft = models.CharField(max_length=4, blank=True, help_text="ICAO type, named in data/aircraft.json")
+    cancelled = models.BooleanField(default=False)
+    route = models.ForeignKey(Route, null=True, blank=True, on_delete=models.SET_NULL, related_name="flights",
+                              help_text="Set when the flight matches a listed route")
+    review = models.CharField(max_length=10, choices=REVIEWS, blank=True,
+                              help_text="Only for flights that match no listed route, worked out again each run")
+    updated_at = models.DateTimeField(auto_now=True)
+
+    class Meta:
+        ordering = ["-local_date", "callsign"]
+        constraints = [models.UniqueConstraint(fields=["source", "source_ref"], name="unique_flight_ref")]
+        indexes = [models.Index(fields=["route", "local_date"])]
+
+    def __str__(self):
+        way = "to" if self.direction == "departure" else "from"
+        return f"{self.callsign} {way} {self.airport_code} on {self.local_date}"
+
+
+class FlightToReview(Flight):
+    """Flights that match no listed route: cargo, one offs, or a possibly new route."""
+
+    class Meta:
+        proxy = True
+        verbose_name = "flight to review"
+        verbose_name_plural = "flights to review"

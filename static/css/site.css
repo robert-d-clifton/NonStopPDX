@@ -175,6 +175,10 @@ svg [role="button"]:focus-visible .dest { stroke: var(--signal); stroke-width: 3
 .fares::after { content: "\00a0\2197"; }
 .fares:hover { filter: brightness(1.1); }
 .observed { color: var(--muted); font-size: 14px; }
+.checks { list-style: none; margin: 0; padding: 0; display: grid; gap: 4px; font-size: 15px; }
+.check.verified::before { content: "\2713\00a0"; color: var(--fir); font-weight: 700; }
+.check b { font-weight: 600; }
+.vf { color: var(--fir); font-weight: 700; }
 .story { display: grid; gap: 10px; max-width: 68ch; padding-bottom: 8px; }
 .story h2 { font-size: clamp(28px, 4vw, 36px); }
 .story-body p { margin: 0 0 12px; }
