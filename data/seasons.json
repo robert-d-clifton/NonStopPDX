@@ -1,0 +1,18 @@
+{
+  "_help": "Usual season months for seasonal routes, kept by hand until our own flight tracking has seen a full season. months is [first, last] as month numbers (wrapping past December is fine, like [11, 4]); text replaces months when a season doesn't fit a range. airline matches the route's airline name. Pages show these as not yet confirmed by our flight tracking; once SWIM has seen a whole season for a route, that wins and the entry here can go. Left out on purpose: Fairbanks and Dallas Love (flying almost daily since November, unlike their BTS summers), Minneapolis on Alaska (no clear pattern yet), and international routes (not in the BTS on time data).",
+  "seasons": [
+    {"iata": "AZA", "airline": "Allegiant Air", "months": [2, 8], "source": "BTS on time data, 2024 to 2026: February to August each year", "added": "2026-12-20"},
+    {"iata": "BOS", "airline": "JetBlue", "months": [5, 9], "source": "BTS on time data, 2024 to 2026: May to September each year", "added": "2026-12-20"},
+    {"iata": "BUR", "airline": "Southwest Airlines", "text": "a few flights around the holidays", "source": "BTS on time data: daily January to August 2024, then only a few flights from November to January", "added": "2026-12-20"},
+    {"iata": "BWI", "airline": "Southwest Airlines", "months": [6, 9], "source": "BTS on time data: June to September in 2025, and from June in 2026", "added": "2026-12-20"},
+    {"iata": "FLL", "airline": "Alaska Airlines", "months": [11, 3], "source": "BTS on time data, 2024 to 2026: November to March, a few flights a week", "added": "2026-12-20"},
+    {"iata": "MCI", "airline": "Southwest Airlines", "months": [6, 9], "source": "BTS on time data, 2024 to 2026: June to September, about twice a week", "added": "2026-12-20"},
+    {"iata": "MIA", "airline": "Alaska Airlines", "months": [11, 4], "source": "BTS on time data, 2024 to 2026: November to April each winter", "added": "2026-12-20"},
+    {"iata": "MIA", "airline": "American Airlines", "months": [11, 5], "source": "BTS on time data, 2024 to 2026: November to May each winter", "added": "2026-12-20"},
+    {"iata": "MSY", "airline": "Alaska Airlines", "months": [1, 5], "source": "BTS on time data: January to May in 2025 and 2026", "added": "2026-12-20"},
+    {"iata": "PHL", "airline": "Alaska Airlines", "text": "summer, from May", "source": "BTS on time data: daily from May 2026, its first season (data runs to August 2026)", "added": "2026-12-20"},
+    {"iata": "PHL", "airline": "American Airlines", "months": [5, 8], "source": "BTS on time data: June to August in 2024 and 2025, May to August in 2026", "added": "2026-12-20"},
+    {"iata": "STL", "airline": "Southwest Airlines", "months": [6, 9], "source": "BTS on time data, 2024 to 2026: June to September, about twice a week", "added": "2026-12-20"},
+    {"iata": "TPA", "airline": "Alaska Airlines", "months": [11, 4], "source": "BTS on time data, 2024 to 2026: November to April, about once a week", "added": "2026-12-20"}
+  ]
+}

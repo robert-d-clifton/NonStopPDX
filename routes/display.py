@@ -95,13 +95,15 @@ def board_rows(airports) -> list[BoardRow]:
 KIND_LABELS = {"year-round": "Year round", "seasonal": "Seasonal", "charter": "Charter", "seasonal charter": "Seasonal charter"}
 
 
-def route_note(route) -> str:
-    """The kind of service, plus a start or return date when there is one."""
+def route_note(route, season=None) -> str:
+    """The kind of service, plus a start or return date when there is one, else its usual season."""
     label = KIND_LABELS.get(route.kind, route.kind)
     if route.begins:
         return f"{label}, starts {_month_day(route.begins)}"
     if route.resumes:
         return f"{label}, back {_month_day(route.resumes)}"
+    if season:
+        return f"{label}, {season.text}"
     return label
 
 

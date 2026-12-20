@@ -118,6 +118,8 @@ Destination pages show a line for each airline, worked out from `Route.last_flow
 | Recent | Year round, last flew 8 to 13 days ago | Last flew Nov 26 |
 | Not seen lately | Year round, not flown in 14 days or more | Not shown; flagged in the admin's route list |
 
+Seasonal routes say "In season now" instead of "Verified" while they fly. Their airline chip shows the usual months ("Seasonal, Nov to Apr") from `data/seasons.json`, kept by hand from BTS records, with a note on the page that they aren't confirmed by our flight tracking yet. Once the Flight table has seen a whole season for a route (at least 4 days flown, with 30 quiet days before and after inside our coverage), those dates replace the file's months and the line reads "Last season Dec 2026 to Apr 2027" (`routes/seasons.py`).
+
 The departures board marks destinations with a verified route with a check. Pages say "From flight tracking data" and never call it FAA data. Routes sharing a destination and main airline (Delta and Delta Connection) share the date, since the feed can't tell them apart.
 
 ### OpenSky departures check

@@ -190,3 +190,39 @@ class FlightAdminTests(TestCase):
             page = self.client.get(reverse(name))
             self.assertEqual(page.status_code, 200, name)
         self.assertContains(self.client.get(reverse("admin:routes_flighttoreview_changelist")), "Airbus A321neo")
+
+
+class SeasonTests(TestCase):
+    def setUp(self):
+        self.mia = Airport.objects.create(iata="MIA", city="Miami")
+        self.alaska = Airline.objects.create(name="Alaska Airlines")
+
+    def test_whole_season_needs_quiet_weeks_on_both_sides(self):
+        from routes.seasons import seen_season
+        since, today = date(2026, 11, 16), date(2027, 6, 30)
+        winter = [date(2026, 12, 20) + timedelta(days=i) for i in range(0, 130, 2)]
+        self.assertEqual(seen_season(winter, since, today), (date(2026, 12, 20), date(2027, 4, 27)))
+        # flying since tracking began: its start isn't seen, so it isn't a whole season yet
+        self.assertIsNone(seen_season([date(2026, 11, 17) + timedelta(days=i) for i in range(50)], since, today))
+        # a stray flight or two isn't a season
+        self.assertIsNone(seen_season([date(2027, 1, 5), date(2027, 1, 9)], since, today))
+        # still flying lately: its end isn't seen
+        self.assertIsNone(seen_season(winter, since, date(2027, 5, 1)))
+
+    def test_usual_months_until_flight_tracking_sees_a_season(self):
+        from routes.display import route_note
+        from routes.seasons import season_for
+        route = Route(destination=self.mia, airline=self.alaska, kind="seasonal")
+        usual = season_for(route, [], date(2026, 11, 16), date(2026, 12, 20))
+        self.assertEqual((usual.text, usual.confirmed), ("Nov to Apr", False))  # from data/seasons.json
+        self.assertEqual(route_note(route, usual), "Seasonal, Nov to Apr")
+        days = [date(2026, 12, 20) + timedelta(days=i) for i in range(120)]
+        seen = season_for(route, days, date(2026, 11, 16), date(2027, 6, 30))
+        self.assertEqual((seen.text, seen.confirmed), ("Dec to Apr", True))
+        c = check_for(route, date(2027, 6, 30), date(2026, 11, 16), [], seen)
+        self.assertEqual(c.text, "Last season Dec 2026 to Apr 2027")
+
+    def test_seasonal_route_flying_now_says_in_season(self):
+        route = Route(destination=self.mia, airline=self.alaska, kind="seasonal", last_flown_on=date(2026, 12, 19))
+        c = check_for(route, date(2026, 12, 20), date(2026, 11, 16), [])
+        self.assertEqual(c.text, "In season now · last flew Saturday, Dec 19")

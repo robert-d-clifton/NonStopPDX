@@ -312,8 +312,9 @@ def coverage_start() -> date | None:
     return Flight.objects.order_by("local_date").values_list("local_date", flat=True).first()
 
 
-def check_for(route: Route, today: date, covered_since: date | None, not_visible: list[dict]) -> Check:
-    """The verified line for one route. Stale year round routes are flagged in the admin, not shown."""
+def check_for(route: Route, today: date, covered_since: date | None, not_visible: list[dict], season=None) -> Check:
+    """The verified line for one route. Stale year round routes are flagged in the admin, not shown.
+    season (routes.seasons.Season) adds last season's dates once our flight tracking has seen a whole one."""
     start = _starts(route)
     if start and start > today:
         word = "Starts" if route.begins else "Back"
@@ -324,8 +325,11 @@ def check_for(route: Route, today: date, covered_since: date | None, not_visible
         return Check("none", "", public=False)
     last = route.last_flown_on
     if last and (today - last).days <= VERIFIED_DAYS:
-        return Check("verified", f"Verified · last flew {last:%A}, {last:%b} {last.day}")
+        lead = "In season now" if route.kind != "year-round" else "Verified"
+        return Check("verified", f"{lead} · last flew {last:%A}, {last:%b} {last.day}")
     if route.kind != "year-round":
+        if season and season.confirmed:
+            return Check("season", f"Last season {season.first:%b %Y} to {season.last:%b %Y}")
         return Check("season", f"Last flew {last:%b} {last.day} · seasonal" if last else "")
     since = last or covered_since
     if (today - since).days >= STALE_DAYS:

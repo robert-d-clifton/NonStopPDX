@@ -9,6 +9,7 @@ from sync.swim_summary import load_checks
 
 from .drawings import drawing_for
 from .flights import check_for, coverage_start, portland_today
+from .seasons import departure_dates, season_for
 from .display import (board_rows, flight_minutes, google_flights_url, hours_minutes, map_intro, route_note, service_for,
                       short_airline, short_name)
 from .models import Airline, Airport, Route, SyncRun
@@ -91,9 +92,10 @@ def destination(request, code):
     year_round = any(r.kind == "year-round" for r in active)
     story = Story.objects.filter(airport=airport).first()
     today, since, hidden = portland_today(), coverage_start(), load_checks()["not_visible"]
+    seasons = {r.pk: season_for(r, departure_dates(r), since, today) for r in active if r.kind != "year-round"}
     checks = []
     for r in active:
-        c = check_for(r, today, since, hidden)
+        c = check_for(r, today, since, hidden, seasons.get(r.pk))
         if c.public and c.text:
             checks.append({"airline": short_airline(r.airline.name), "text": c.text, "state": c.state})
     point = None
@@ -105,7 +107,9 @@ def destination(request, code):
         "airport": airport,
         "name": name,
         "region": region,
-        "active": [{"airline": r.airline.name, "note": route_note(r), "slug": r.airline.main.slug} for r in active],
+        "active": [{"airline": r.airline.name, "note": route_note(r, seasons.get(r.pk)), "slug": r.airline.main.slug}
+                   for r in active],
+        "season_unconfirmed": any(sn and not sn.confirmed for sn in seasons.values()),
         "last_flown": max((r.last_seen for r in routes if r.last_seen), default=None),
         "service": service,
         "flight": hours_minutes(flight_minutes(airport.distance_mi)),
